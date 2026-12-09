@@ -1982,6 +1982,7 @@
         <div class="brand-title-wrap">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
             <span class="server-header-name" id="serverHeaderName" style="font-weight: 700; font-size: 15px; color: #fff;">Hitachi Server</span>
+            <span id="serverFmsVerBadge" style="display: none; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.35); letter-spacing: 0.04em;"></span>
           </div>
           <div class="host-badge" id="hostBadge" title="Click to edit server host">
             <span class="status-dot" id="globalStatusDot"></span>
@@ -3690,6 +3691,15 @@ FileMaker.PerformScriptWithOption(
         if (!payload) return;
 
         if (payload.serverHost) state.serverHost = payload.serverHost;
+        // FMS_SERVER_VER_START
+        if (payload.fmsVersion) {
+          const vb = document.getElementById('serverFmsVerBadge');
+          if (vb) {
+            vb.innerText = payload.fmsVersion;
+            vb.style.display = 'inline-flex';
+          }
+        }
+        // FMS_SERVER_VER_END
         if (payload.metrics) {
           state.metrics.elapsed = payload.metrics.elapsed !== undefined ? parseFloat(payload.metrics.elapsed) : state.metrics.elapsed;
           state.metrics.cacheHit = payload.metrics.cacheHit !== undefined ? parseFloat(payload.metrics.cacheHit) : state.metrics.cacheHit;
