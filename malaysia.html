@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1595,6 +1595,76 @@
     background: rgba(239, 68, 68, 0.32);
     color: #ffffff;
   }
+  [data-theme="light"] #fmsAuthGate {
+    background: radial-gradient(circle at top, #f8fafc 0%, #e2e8f0 75%);
+    color: #0f172a;
+  }
+  [data-theme="light"] .fms-auth-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  }
+  [data-theme="light"] .fms-auth-badge {
+    background: rgba(14, 165, 233, 0.1);
+    border-color: rgba(14, 165, 233, 0.35);
+    color: #0284c7;
+  }
+  [data-theme="light"] .fms-auth-title { color: #0f172a; }
+  [data-theme="light"] .fms-auth-sub { color: #475569; }
+  [data-theme="light"] .fms-auth-label { color: #475569; }
+  [data-theme="light"] .fms-auth-input {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+  [data-theme="light"] .fms-auth-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  }
+  [data-theme="light"] .fms-auth-err {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #b91c1c;
+  }
+  [data-theme="light"] .fms-auth-divider { color: #94a3b8; }
+  [data-theme="light"] .fms-auth-divider::before,
+  [data-theme="light"] .fms-auth-divider::after { background: #e2e8f0; }
+  [data-theme="light"] .fms-auth-guest-btn {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+  }
+  [data-theme="light"] .fms-auth-guest-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+  [data-theme="light"] .fms-auth-guest-note { color: #64748b; }
+  [data-theme="light"] #fmsLogoutPill {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: #cbd5e1;
+    color: #0f172a;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+  }
+  [data-theme="light"] .fms-role-tag.guest {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(217, 119, 6, 0.35);
+    color: #b45309;
+  }
+  [data-theme="light"] .fms-role-tag.admin {
+    background: rgba(14, 165, 233, 0.12);
+    border-color: rgba(2, 132, 199, 0.35);
+    color: #0369a1;
+  }
+  [data-theme="light"] #fmsLogoutPill button {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #dc2626;
+  }
+  [data-theme="light"] #fmsLogoutPill button:hover {
+    background: #ef4444;
+    color: #ffffff;
+  }
 </style>
 
 <div id="fmsAuthGate" aria-modal="true" role="dialog">
@@ -1630,6 +1700,14 @@
   const TOKEN_KEY = 'fms_mon_auth_token';
   const USER_KEY = 'fms_mon_auth_user';
   const ROLE_KEY = 'fms_mon_auth_role';
+
+  // Default to Light theme unless user explicitly chose Dark
+  const savedTheme = localStorage.getItem('fms_fleet_theme') || 'light';
+  if (savedTheme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
 
   function isGuestSession() {
     const role = (localStorage.getItem(ROLE_KEY) || '').toLowerCase();
@@ -2550,7 +2628,7 @@ FileMaker.PerformScriptWithOption(
     /* ==========================================================================
        THEME SYNC (Shared with Fleet Overview index.html)
        ========================================================================== */
-    let currentTheme = localStorage.getItem('fms_fleet_theme') || 'dark';
+    let currentTheme = localStorage.getItem('fms_fleet_theme') || 'light';
 
     function applyTheme(theme) {
       currentTheme = theme === 'light' ? 'light' : 'dark';
