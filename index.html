@@ -670,26 +670,6 @@
       border: 1px solid rgba(14, 165, 233, 0.3);
     }
     /* FMS_SPEED_CSS_END */
-  /* FMS_VER_CSS_START */
-    .fms-ver-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      background: rgba(99, 102, 241, 0.14);
-      color: #818cf8;
-      border: 1px solid rgba(99, 102, 241, 0.35);
-      white-space: nowrap;
-    }
-    [data-theme="light"] .fms-ver-badge {
-      background: rgba(79, 70, 229, 0.1);
-      color: #4f46e5;
-      border-color: rgba(79, 70, 229, 0.3);
-    }
-    /* FMS_VER_CSS_END */
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -1578,7 +1558,7 @@
                 <span class="status-badge" id="status-${s.id}">CONNECTING...</span>
               </div>
             </div>
-            <div class="server-host" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"><span>${s.host}</span><span class="fms-ver-badge" id="ver-${s.id}" style="display: none;"></span></div>
+            <div class="server-host">${s.host}</div>
           </div>
           
           <div class="metrics-grid">
@@ -1680,15 +1660,6 @@
       const m = data.metrics || data;
 
       document.getElementById(`status-${server.id}`).innerText = "ONLINE";
-      // FMS_VER_UPDATE_START
-      const verEl = document.getElementById(`ver-${server.id}`);
-      if (verEl) {
-        if (data.fmsVersion) {
-          verEl.innerText = data.fmsVersion;
-          verEl.style.display = 'inline-flex';
-        }
-      }
-      // FMS_VER_UPDATE_END
       document.getElementById(`status-${server.id}`).className = "status-badge";
       document.getElementById(`card-${server.id}`).classList.remove('offline');
       serverStatusMap[server.id] = true;
