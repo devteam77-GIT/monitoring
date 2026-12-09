@@ -658,17 +658,6 @@
       font-weight: 600;
       color: var(--text-muted);
     }
-    .speed-demo-tag {
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(14, 165, 233, 0.12);
-      color: #0284c7;
-      border: 1px solid rgba(14, 165, 233, 0.3);
-    }
     /* FMS_SPEED_CSS_END */
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -1587,12 +1576,11 @@
               <div class="bar-bg"><div class="bar-fill" id="sess-bar-${s.id}" style="width: 0%; background: #f59e0b;"></div></div>
             </div>
           </div>
-          <div class="speed-strip" title="Server Internet Download / Upload Speed">
+          <div class="speed-strip" title="Live FileMaker Server Network I/O (In / Out)">
             <div class="speed-metrics">
-              <span class="speed-item"><span class="arrow-dl">↓</span><span id="speed-dl-${s.id}">--</span><span class="speed-unit">Mbps</span></span>
-              <span class="speed-item"><span class="arrow-ul">↑</span><span id="speed-ul-${s.id}">--</span><span class="speed-unit">Mbps</span></span>
+              <span class="speed-item"><span class="arrow-dl">↓</span><span id="speed-dl-${s.id}">--</span><span class="speed-unit" id="speed-dl-unit-${s.id}">KB/s</span></span>
+              <span class="speed-item"><span class="arrow-ul">↑</span><span id="speed-ul-${s.id}">--</span><span class="speed-unit" id="speed-ul-unit-${s.id}">KB/s</span></span>
             </div>
-            <span class="speed-demo-tag" id="speed-tag-${s.id}">DEMO</span>
           </div>
         </div>
       `).join('');
@@ -1731,26 +1719,21 @@
       document.getElementById(`sess-bar-${server.id}`).style.background = sessPct >= 85 ? '#ef4444' : (sessPct >= 75 ? '#f59e0b' : '#f59e0b');
 
 // FMS_SPEED_UPDATE_START
-      const DUMMY_SPEEDS = {
-        common:   { dl: 485.4, ul: 242.8 },
-        malaysia: { dl: 312.6, ul: 158.2 },
-        motion:   { dl: 520.9, ul: 289.5 },
-        volvo:    { dl: 418.2, ul: 196.4 },
-        hitachi:  { dl: 610.5, ul: 315.0 },
-        kiekert:  { dl: 374.8, ul: 184.6 },
-        demo:     { dl: 290.3, ul: 145.1 }
+      const fmtNetRate = (kb) => {
+        const v = Math.max(0, parseFloat(kb) || 0);
+        if (v >= 1024) return { val: (v / 1024).toFixed(2), unit: 'MB/s' };
+        return { val: v.toFixed(1), unit: 'KB/s' };
       };
-      const hasLiveSpeed = m.downloadMbps !== undefined && m.uploadMbps !== undefined;
-      const baseSpd = DUMMY_SPEEDS[server.id] || { dl: 350.0, ul: 175.0 };
-      const jitter = () => (Math.random() - 0.5) * 14;
-      const dlMbps = hasLiveSpeed ? parseFloat(m.downloadMbps) : Math.max(10, baseSpd.dl + jitter());
-      const ulMbps = hasLiveSpeed ? parseFloat(m.uploadMbps) : Math.max(10, baseSpd.ul + jitter() * 0.6);
+      const netInFmt = fmtNetRate(m.netIn);
+      const netOutFmt = fmtNetRate(m.netOut);
       const dlEl = document.getElementById(`speed-dl-${server.id}`);
+      const dlUnitEl = document.getElementById(`speed-dl-unit-${server.id}`);
       const ulEl = document.getElementById(`speed-ul-${server.id}`);
-      const tagEl = document.getElementById(`speed-tag-${server.id}`);
-      if (dlEl) dlEl.innerText = dlMbps.toFixed(1);
-      if (ulEl) ulEl.innerText = ulMbps.toFixed(1);
-      if (tagEl) tagEl.style.display = hasLiveSpeed ? 'none' : 'inline-block';
+      const ulUnitEl = document.getElementById(`speed-ul-unit-${server.id}`);
+      if (dlEl) dlEl.innerText = netInFmt.val;
+      if (dlUnitEl) dlUnitEl.innerText = netInFmt.unit;
+      if (ulEl) ulEl.innerText = netOutFmt.val;
+      if (ulUnitEl) ulUnitEl.innerText = netOutFmt.unit;
       // FMS_SPEED_UPDATE_END
       const sIndex = servers.findIndex(s => s.id === server.id);
       updateChartData(sIndex, m.cpu, m.ramUsed, m.ramTotal);
