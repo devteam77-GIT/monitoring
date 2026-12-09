@@ -1488,6 +1488,62 @@
   }
   .fms-auth-btn:hover { opacity: 0.94; }
   .fms-auth-btn:disabled { opacity: 0.6; cursor: wait; }
+  .fms-auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 14px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .fms-auth-divider::before,
+  .fms-auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(51, 65, 85, 0.85);
+  }
+  .fms-auth-guest-btn {
+    width: 100%;
+    padding: 10px 16px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 9px;
+    background: rgba(30, 41, 59, 0.65);
+    color: #e2e8f0;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .fms-auth-guest-btn:hover {
+    background: rgba(51, 65, 85, 0.75);
+    border-color: rgba(148, 163, 184, 0.6);
+    color: #ffffff;
+  }
+  .fms-auth-guest-btn:disabled { opacity: 0.6; cursor: wait; }
+  .fms-auth-guest-note {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    color: #64748b;
+    line-height: 1.4;
+  }
+  body.fms-guest-mode button[onclick*="openFleetRestartModal"],
+  body.fms-guest-mode #fleetRestartModal,
+  body.fms-guest-mode button[onclick*="toggleRestartMenu"],
+  body.fms-guest-mode #restartMenu,
+  body.fms-guest-mode button[onclick*="fetchAndShowLogs"],
+  body.fms-guest-mode #logsModal,
+  body.fms-guest-mode button[onclick*="flushCache"],
+  body.fms-guest-mode button[onclick*="simulateSpike"],
+  body.fms-guest-mode button[onclick*="exportDataJson"],
+  body.fms-guest-mode button[onclick*="openIntegrationModal"],
+  body.fms-guest-mode #integrationModal {
+    display: none !important;
+  }
   #fmsLogoutPill {
     position: fixed;
     bottom: 14px;
@@ -1506,6 +1562,24 @@
     font-weight: 600;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(8px);
+  }
+  .fms-role-tag {
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .fms-role-tag.guest {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+  }
+  .fms-role-tag.admin {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
   }
   #fmsLogoutPill button {
     background: rgba(239, 68, 68, 0.18);
@@ -1527,7 +1601,7 @@
   <form class="fms-auth-card" id="fmsAuthForm" autocomplete="on">
     <div class="fms-auth-badge">● LexiSolution FMS</div>
     <h2 class="fms-auth-title">Monitoring Login</h2>
-    <p class="fms-auth-sub">Sign in with your IT administrator account to access live FileMaker Server telemetry.</p>
+    <p class="fms-auth-sub">Sign in with your IT administrator account for full control, or continue as a guest for read-only telemetry.</p>
     <div id="fmsAuthErr" class="fms-auth-err"></div>
     <div class="fms-auth-field">
       <label class="fms-auth-label" for="fmsAuthUser">Username</label>
@@ -1538,11 +1612,15 @@
       <input class="fms-auth-input" id="fmsAuthPass" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required />
     </div>
     <button class="fms-auth-btn" id="fmsAuthSubmit" type="submit">Sign In</button>
+    <div class="fms-auth-divider">or</div>
+    <button class="fms-auth-guest-btn" id="fmsGuestBtn" type="button">Continue as Guest (Read-Only)</button>
+    <p class="fms-auth-guest-note">Guest access hides service restart, server logs, and admin tools.</p>
   </form>
 </div>
 
 <div id="fmsLogoutPill">
   <span id="fmsAuthUserLabel">AdminIT</span>
+  <span id="fmsAuthRoleTag" class="fms-role-tag admin">Admin</span>
   <button type="button" id="fmsLogoutBtn">Logout</button>
 </div>
 
@@ -1551,8 +1629,20 @@
   const AUTH_URL = 'https://fms.n8n.lexisolution.com/webhook/fms-monitoring-auth';
   const TOKEN_KEY = 'fms_mon_auth_token';
   const USER_KEY = 'fms_mon_auth_user';
+  const ROLE_KEY = 'fms_mon_auth_role';
 
-  // Intercept all monitoring webhook fetches to attach Bearer token automatically
+  function isGuestSession() {
+    const role = (localStorage.getItem(ROLE_KEY) || '').toLowerCase();
+    const token = localStorage.getItem(TOKEN_KEY) || '';
+    return role === 'guest' || token.startsWith('guest.');
+  }
+
+  // Apply guest CSS immediately if already logged in as guest to avoid button flicker
+  if (isGuestSession()) {
+    document.body.classList.add('fms-guest-mode');
+  }
+
+  // Intercept all monitoring webhook fetches to attach Bearer token & block restricted endpoints for guests
   const _origFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
@@ -1561,6 +1651,12 @@
       if (!token) {
         return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'Unauthorized' }), {
           status: 401,
+          headers: { 'Content-Type': 'application/json' }
+        }));
+      }
+      if (isGuestSession() && /-(restart|logs)(?:$|[/?#])/i.test(url)) {
+        return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'Forbidden: Guest access is read-only' }), {
+          status: 403,
           headers: { 'Content-Type': 'application/json' }
         }));
       }
@@ -1580,7 +1676,7 @@
 
   // Server-side password verification helper for Restart Service actions (zero hardcoded passwords in HTML)
   window.fmsVerifyAdminPassword = async function (password) {
-    if (!password) return false;
+    if (!password || isGuestSession()) return false;
     try {
       const username = localStorage.getItem(USER_KEY) || 'AdminIT';
       const res = await _origFetch(AUTH_URL, {
@@ -1589,8 +1685,9 @@
         body: JSON.stringify({ action: 'login', username, password })
       });
       const data = await res.json();
-      if (data && data.ok && data.token) {
+      if (data && data.ok && data.token && data.role !== 'guest') {
         localStorage.setItem(TOKEN_KEY, data.token);
+        localStorage.setItem(ROLE_KEY, data.role || 'admin');
         return true;
       }
       return false;
@@ -1599,25 +1696,69 @@
     }
   };
 
+  function enforceGuestGuards() {
+    if (!isGuestSession()) return;
+    document.body.classList.add('fms-guest-mode');
+    const blocked = [
+      'openFleetRestartModal',
+      'submitFleetRestart',
+      'toggleRestartMenu',
+      'restartFMService',
+      'fetchAndShowLogs',
+      'flushCache',
+      'simulateSpike',
+      'exportDataJson',
+      'saveSettings'
+    ];
+    blocked.forEach((fnName) => {
+      if (typeof window[fnName] === 'function') {
+        window[fnName] = function () {
+          if (typeof window.showToast === 'function') {
+            window.showToast('Read-only Guest mode: this action requires an IT Admin account.');
+          }
+          return false;
+        };
+      }
+    });
+  }
+  window.addEventListener('DOMContentLoaded', enforceGuestGuards);
+  window.addEventListener('load', enforceGuestGuards);
+
   const gate = document.getElementById('fmsAuthGate');
   const form = document.getElementById('fmsAuthForm');
   const userInput = document.getElementById('fmsAuthUser');
   const passInput = document.getElementById('fmsAuthPass');
   const errBox = document.getElementById('fmsAuthErr');
   const submitBtn = document.getElementById('fmsAuthSubmit');
+  const guestBtn = document.getElementById('fmsGuestBtn');
   const logoutPill = document.getElementById('fmsLogoutPill');
   const userLabel = document.getElementById('fmsAuthUserLabel');
+  const roleTag = document.getElementById('fmsAuthRoleTag');
   const logoutBtn = document.getElementById('fmsLogoutBtn');
 
-  function unlock(user) {
+  function unlock(user, role) {
+    const resolvedRole = (role || (isGuestSession() ? 'guest' : 'admin')).toLowerCase();
+    const isGuest = resolvedRole === 'guest';
+    localStorage.setItem(ROLE_KEY, resolvedRole);
+    document.body.classList.toggle('fms-guest-mode', isGuest);
     gate.classList.add('hidden');
-    userLabel.textContent = user || 'AdminIT';
+    userLabel.textContent = user || (isGuest ? 'Guest' : 'AdminIT');
+    if (roleTag) {
+      roleTag.textContent = isGuest ? 'Read-Only' : 'Admin';
+      roleTag.className = 'fms-role-tag ' + (isGuest ? 'guest' : 'admin');
+    }
+    if (logoutBtn) {
+      logoutBtn.textContent = isGuest ? 'Sign In' : 'Logout';
+    }
     logoutPill.style.display = 'inline-flex';
+    if (isGuest) enforceGuestGuards();
   }
 
   function lock(msg) {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(ROLE_KEY);
+    document.body.classList.remove('fms-guest-mode');
     logoutPill.style.display = 'none';
     gate.classList.remove('hidden');
     if (msg) {
@@ -1634,10 +1775,45 @@
     lock();
   });
 
+  if (guestBtn) {
+    guestBtn.addEventListener('click', async () => {
+      errBox.style.display = 'none';
+      guestBtn.disabled = true;
+      submitBtn.disabled = true;
+      guestBtn.textContent = 'Entering Guest Mode...';
+      try {
+        const res = await _origFetch(AUTH_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'guest' })
+        });
+        const data = await res.json();
+        if (data && data.ok && data.token) {
+          localStorage.setItem(TOKEN_KEY, data.token);
+          localStorage.setItem(USER_KEY, data.user || 'Guest');
+          localStorage.setItem(ROLE_KEY, data.role || 'guest');
+          window.location.reload();
+          return;
+        } else {
+          errBox.textContent = (data && data.error) || 'Guest login is currently unavailable.';
+          errBox.style.display = 'block';
+        }
+      } catch (_) {
+        errBox.textContent = 'Unable to reach authentication server. Please try again.';
+        errBox.style.display = 'block';
+      } finally {
+        guestBtn.disabled = false;
+        submitBtn.disabled = false;
+        guestBtn.textContent = 'Continue as Guest (Read-Only)';
+      }
+    });
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     errBox.style.display = 'none';
     submitBtn.disabled = true;
+    if (guestBtn) guestBtn.disabled = true;
     submitBtn.textContent = 'Verifying...';
     try {
       const res = await _origFetch(AUTH_URL, {
@@ -1653,6 +1829,7 @@
       if (data && data.ok && data.token) {
         localStorage.setItem(TOKEN_KEY, data.token);
         localStorage.setItem(USER_KEY, data.user || 'AdminIT');
+        localStorage.setItem(ROLE_KEY, data.role || 'admin');
         passInput.value = '';
         window.location.reload();
         return;
@@ -1667,6 +1844,7 @@
       errBox.style.display = 'block';
     } finally {
       submitBtn.disabled = false;
+      if (guestBtn) guestBtn.disabled = false;
       submitBtn.textContent = 'Sign In';
     }
   });
@@ -1686,7 +1864,7 @@
       });
       const data = await res.json();
       if (data && data.ok) {
-        unlock(data.user || localStorage.getItem(USER_KEY));
+        unlock(data.user || localStorage.getItem(USER_KEY), data.role);
       } else {
         lock('Session expired. Please sign in again.');
       }
