@@ -2290,6 +2290,13 @@
           <span class="metric-sub-detail" id="subNetIn">In: 10.2 MB/s</span>
           <span class="metric-sub-detail" id="subNetOut">Out: 22.2 MB/s</span>
         </div>
+        <!-- FMS_SERVER_SPEED_START -->
+        <div class="metric-card-bottom" style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-subtle, rgba(148,163,184,0.28)); display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+          <span class="metric-sub-detail" style="font-weight: 700; color: #0ea5e9;" id="subSpeedDl">↓ 374.8 Mbps</span>
+          <span class="metric-sub-detail" style="font-weight: 700; color: #10b981;" id="subSpeedUl">↑ 184.6 Mbps</span>
+          <span id="subSpeedDemoTag" style="font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 999px; background: rgba(14,165,233,0.12); color: #0284c7; border: 1px solid rgba(14,165,233,0.3);">DEMO</span>
+        </div>
+        <!-- FMS_SERVER_SPEED_END -->
       </div>
 
     </main>
@@ -3555,6 +3562,17 @@ FileMaker.PerformScriptWithOption(
       // Network
       document.getElementById('valNetwork').innerText = ((m.netIn || 0) + (m.netOut || 0)).toFixed(1);
       document.getElementById('subNetIn').innerText = `In: ${m.netIn.toFixed(1)} KB/s`;
+      // FMS_SERVER_SPEED_JS_START
+      const hasLiveSpd = m.downloadMbps !== undefined && m.uploadMbps !== undefined;
+      const dlVal = hasLiveSpd ? parseFloat(m.downloadMbps) : Math.max(10, 374.8 + (Math.random() - 0.5) * 14);
+      const ulVal = hasLiveSpd ? parseFloat(m.uploadMbps) : Math.max(10, 184.6 + (Math.random() - 0.5) * 8);
+      const elDl = document.getElementById('subSpeedDl');
+      const elUl = document.getElementById('subSpeedUl');
+      const elTag = document.getElementById('subSpeedDemoTag');
+      if (elDl) elDl.innerText = `↓ ${dlVal.toFixed(1)} Mbps`;
+      if (elUl) elUl.innerText = `↑ ${ulVal.toFixed(1)} Mbps`;
+      if (elTag) elTag.style.display = hasLiveSpd ? 'none' : 'inline-block';
+      // FMS_SERVER_SPEED_JS_END
       document.getElementById('subNetOut').innerText = `Out: ${m.netOut.toFixed(1)} KB/s`;
 
       // Alert Banner
